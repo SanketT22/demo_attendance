@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from "@supabase/supabase-js"
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -15,9 +15,10 @@ export interface Student {
   address: string
   batch_id: string | null
   enrollment_date: string
-  total_fees: number // Added
-  fees_paid: number // Added
-  fees_due: number // Added (will be calculated by DB trigger)
+  total_fees: number
+  fees_paid: number
+  fees_due: number
+  qr_code_data?: string | null // Added for QR code
   created_at?: string
   updated_at?: string
 }

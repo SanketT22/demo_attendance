@@ -1,5 +1,7 @@
 "use client"
 
+import type React from "react"
+
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -7,12 +9,21 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Edit, Trash2, ArrowLeft } from 'lucide-react'
+import { Plus, Edit, Trash2, ArrowLeft, QrCode } from "lucide-react"
 import Link from "next/link"
 import { database } from "@/lib/database"
-import { type Student, type Batch } from "@/lib/supabase"
+import type { Student, Batch } from "@/lib/supabase"
+import QRCode from "qrcode" // Import qrcode library
 
 export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([])
@@ -28,8 +39,10 @@ export default function StudentsPage() {
     address: "",
     batch_id: "",
     total_fees: "0",
-    fees_paid: "0"
+    fees_paid: "0",
+    qr_code_data: "", // Add qr_code_data to form state
   })
+  const [generatedQrCode, setGeneratedQrCode] = useState<string | null>(null)
 
   // Load data on component mount
   useEffect(() => {
@@ -39,28 +52,47 @@ export default function StudentsPage() {
   const loadData = async () => {
     try {
       setLoading(true)
-      const [studentsData, batchesData] = await Promise.all([
-        database.getStudents(),
-        database.getBatches()
-      ])
+      const [studentsData, batchesData] = await Promise.all([database.getStudents(), database.getBatches()])
       setStudents(studentsData)
       setBatches(batchesData)
     } catch (error) {
-      console.error('Error loading data:', error)
-      alert('Error loading data. Please refresh the page.')
+      console.error("Error loading data:", error)
+      alert("Error loading data. Please refresh the page.")
     } finally {
       setLoading(false)
     }
   }
 
+  const generateQrCode = async (email: string) => {
+    try {
+      const qrDataUrl = await QRCode.toDataURL(email, { errorCorrectionLevel: "H", width: 256 })
+      setGeneratedQrCode(qrDataUrl)
+      return qrDataUrl
+    } catch (err) {
+      console.error("Error generating QR code:", err)
+      setGeneratedQrCode(null)
+      return null
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     try {
+      // Use email as the QR code data
+      const qrData = formData.email
+      const qrCodeBase64 = await generateQrCode(qrData)
+
+      if (qrCodeBase64 === null) {
+        alert("Failed to generate QR code. Please check the email format.")
+        return
+      }
+
       const studentData = {
         ...formData,
-        total_fees: parseFloat(formData.total_fees),
-        fees_paid: parseFloat(formData.fees_paid),
+        total_fees: Number.parseFloat(formData.total_fees),
+        fees_paid: Number.parseFloat(formData.fees_paid),
+        qr_code_data: qrData, // Store the email as the QR code identifier
       }
 
       if (editingStudent) {
@@ -68,17 +100,31 @@ export default function StudentsPage() {
       } else {
         await database.addStudent({
           ...studentData,
-          enrollment_date: new Date().toISOString().split('T')[0]
+          enrollment_date: new Date().toISOString().split("T")[0],
         })
       }
-      
+
       // Refresh data
       await loadData()
       resetForm()
-      alert(editingStudent ? 'Student updated successfully!' : 'Student added successfully!')
-    } catch (error) {
-      console.error('Error saving student:', error)
-      alert('Error saving student. Please try again.')
+      alert(editingStudent ? "Student updated successfully!" : "Student added successfully!")
+    } catch (error: any) {
+      console.error("Error saving student:", error)
+      // Check for unique constraint violation on email or qr_code_data
+      if (error.code === "23505") {
+        // PostgreSQL unique violation error code
+        if (error.message.includes("email")) {
+          alert("Error: A student with this email already exists. Please use a different email.")
+        } else if (error.message.includes("qr_code_data")) {
+          alert(
+            "Error: A student with this QR code data (email) already exists. This should not happen if emails are unique.",
+          )
+        } else {
+          alert("Error saving student: Duplicate entry found. Please check email or other unique fields.")
+        }
+      } else {
+        alert("Error saving student. Please try again.")
+      }
     }
   }
 
@@ -91,10 +137,12 @@ export default function StudentsPage() {
       address: "",
       batch_id: "",
       total_fees: "0",
-      fees_paid: "0"
+      fees_paid: "0",
+      qr_code_data: "",
     })
     setEditingStudent(null)
     setIsDialogOpen(false)
+    setGeneratedQrCode(null)
   }
 
   const handleEdit = (student: Student) => {
@@ -107,8 +155,15 @@ export default function StudentsPage() {
       address: student.address,
       batch_id: student.batch_id || "",
       total_fees: student.total_fees.toString(),
-      fees_paid: student.fees_paid.toString()
+      fees_paid: student.fees_paid.toString(),
+      qr_code_data: student.qr_code_data || "",
     })
+    // Generate QR code for editing student if data exists
+    if (student.qr_code_data) {
+      generateQrCode(student.qr_code_data)
+    } else {
+      setGeneratedQrCode(null)
+    }
     setIsDialogOpen(true)
   }
 
@@ -117,25 +172,38 @@ export default function StudentsPage() {
       try {
         await database.deleteStudent(id)
         await loadData()
-        alert('Student deleted successfully!')
+        alert("Student deleted successfully!")
       } catch (error) {
-        console.error('Error deleting student:', error)
-        alert('Error deleting student. Please try again.')
+        console.error("Error deleting student:", error)
+        alert("Error deleting student. Please try again.")
       }
     }
   }
 
   const getBatchName = (batchId: string | null) => {
     if (!batchId) return "No Batch"
-    return batches.find(batch => batch.id === batchId)?.name || "Unknown Batch"
+    return batches.find((batch) => batch.id === batchId)?.name || "Unknown Batch"
   }
 
   const getFeeStatusBadge = (feesDue: number) => {
     if (feesDue <= 0) {
-      return <Badge variant="default" className="bg-green-500 hover:bg-green-500">Paid</Badge>
+      return (
+        <Badge variant="default" className="bg-green-500 hover:bg-green-500">
+          Paid
+        </Badge>
+      )
     } else {
       return <Badge variant="destructive">Pending</Badge>
     }
+  }
+
+  const handleDownloadQrCode = (qrCodeDataUrl: string, studentName: string) => {
+    const link = document.createElement("a")
+    link.href = qrCodeDataUrl
+    link.download = `${studentName.replace(/\s/g, "_")}_QR_Code.png`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
   }
 
   if (loading) {
@@ -187,7 +255,7 @@ export default function StudentsPage() {
                       <Input
                         id="name"
                         value={formData.name}
-                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         required
                       />
                     </div>
@@ -197,7 +265,10 @@ export default function StudentsPage() {
                         id="email"
                         type="email"
                         value={formData.email}
-                        onChange={(e) => setFormData({...formData, email: e.target.value})}
+                        onChange={(e) => {
+                          setFormData({ ...formData, email: e.target.value })
+                          setGeneratedQrCode(null) // Clear QR on email change
+                        }}
                         required
                       />
                     </div>
@@ -206,7 +277,7 @@ export default function StudentsPage() {
                       <Input
                         id="mobile"
                         value={formData.mobile}
-                        onChange={(e) => setFormData({...formData, mobile: e.target.value})}
+                        onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
                         required
                       />
                     </div>
@@ -215,7 +286,7 @@ export default function StudentsPage() {
                       <Input
                         id="parent_mobile"
                         value={formData.parent_mobile}
-                        onChange={(e) => setFormData({...formData, parent_mobile: e.target.value})}
+                        onChange={(e) => setFormData({ ...formData, parent_mobile: e.target.value })}
                         required
                       />
                     </div>
@@ -224,13 +295,16 @@ export default function StudentsPage() {
                       <Input
                         id="address"
                         value={formData.address}
-                        onChange={(e) => setFormData({...formData, address: e.target.value})}
+                        onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                         required
                       />
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="batch">Batch</Label>
-                      <Select value={formData.batch_id} onValueChange={(value) => setFormData({...formData, batch_id: value})}>
+                      <Select
+                        value={formData.batch_id}
+                        onValueChange={(value) => setFormData({ ...formData, batch_id: value })}
+                      >
                         <SelectTrigger>
                           <SelectValue placeholder="Select a batch" />
                         </SelectTrigger>
@@ -243,7 +317,7 @@ export default function StudentsPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    {/* New Fee Fields */}
+                    {/* Fee Fields */}
                     <div className="grid gap-2">
                       <Label htmlFor="total_fees">Total Fees</Label>
                       <Input
@@ -251,7 +325,7 @@ export default function StudentsPage() {
                         type="number"
                         step="0.01"
                         value={formData.total_fees}
-                        onChange={(e) => setFormData({...formData, total_fees: e.target.value})}
+                        onChange={(e) => setFormData({ ...formData, total_fees: e.target.value })}
                         required
                       />
                     </div>
@@ -262,18 +336,33 @@ export default function StudentsPage() {
                         type="number"
                         step="0.01"
                         value={formData.fees_paid}
-                        onChange={(e) => setFormData({...formData, fees_paid: e.target.value})}
+                        onChange={(e) => setFormData({ ...formData, fees_paid: e.target.value })}
                         required
                       />
                     </div>
+                    {generatedQrCode && (
+                      <div className="grid gap-2 mt-4">
+                        <Label>Generated QR Code</Label>
+                        <img
+                          src={generatedQrCode || "/placeholder.svg"}
+                          alt="Generated QR Code"
+                          className="w-32 h-32 border p-1"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => handleDownloadQrCode(generatedQrCode, formData.name || "student")}
+                        >
+                          Download QR Code
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   <DialogFooter>
                     <Button type="button" variant="outline" onClick={resetForm}>
                       Cancel
                     </Button>
-                    <Button type="submit">
-                      {editingStudent ? "Update Student" : "Add Student"}
-                    </Button>
+                    <Button type="submit">{editingStudent ? "Update Student" : "Add Student"}</Button>
                   </DialogFooter>
                 </form>
               </DialogContent>
@@ -287,9 +376,7 @@ export default function StudentsPage() {
           <Card>
             <CardHeader>
               <CardTitle>Students List</CardTitle>
-              <CardDescription>
-                Total Students: {students.length}
-              </CardDescription>
+              <CardDescription>Total Students: {students.length}</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
@@ -298,13 +385,11 @@ export default function StudentsPage() {
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Mobile</TableHead>
-                    <TableHead>Parent's Mobile</TableHead>
                     <TableHead>Batch</TableHead>
                     <TableHead>Enrollment Date</TableHead>
-                    <TableHead>Total Fees</TableHead>
-                    <TableHead>Fees Paid</TableHead>
                     <TableHead>Fees Due</TableHead>
                     <TableHead>Fee Status</TableHead>
+                    <TableHead>QR Code</TableHead> {/* New column */}
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -314,31 +399,34 @@ export default function StudentsPage() {
                       <TableCell className="font-medium">{student.name}</TableCell>
                       <TableCell>{student.email}</TableCell>
                       <TableCell>{student.mobile}</TableCell>
-                      <TableCell>{student.parent_mobile}</TableCell>
                       <TableCell>
-                        <Badge variant="secondary">
-                          {getBatchName(student.batch_id)}
-                        </Badge>
+                        <Badge variant="secondary">{getBatchName(student.batch_id)}</Badge>
                       </TableCell>
                       <TableCell>{student.enrollment_date}</TableCell>
-                      <TableCell>₹{student.total_fees.toFixed(2)}</TableCell> {/* Updated */}
-                      <TableCell>₹{student.fees_paid.toFixed(2)}</TableCell> {/* Updated */}
-                      <TableCell>₹{student.fees_due.toFixed(2)}</TableCell> {/* Updated */}
+                      <TableCell>₹{student.fees_due.toFixed(2)}</TableCell>
                       <TableCell>{getFeeStatusBadge(student.fees_due)}</TableCell>
                       <TableCell>
-                        <div className="flex gap-2">
+                        {student.qr_code_data ? (
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => handleEdit(student)}
+                            onClick={async () => {
+                              const qrDataUrl = await generateQrCode(student.qr_code_data!)
+                              if (qrDataUrl) handleDownloadQrCode(qrDataUrl, student.name)
+                            }}
                           >
+                            <QrCode className="h-4 w-4" />
+                          </Button>
+                        ) : (
+                          <Badge variant="secondary">N/A</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button variant="outline" size="sm" onClick={() => handleEdit(student)}>
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDelete(student.id)}
-                          >
+                          <Button variant="outline" size="sm" onClick={() => handleDelete(student.id)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>

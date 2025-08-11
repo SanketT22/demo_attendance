@@ -9,11 +9,11 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { ArrowLeft, CalendarIcon, Save, UserCheck, UserX } from 'lucide-react'
+import { ArrowLeft, CalendarIcon, Save, UserCheck, UserX, QrCode } from "lucide-react" // Added QrCode icon
 import { format } from "date-fns"
 import Link from "next/link"
 import { database } from "@/lib/database"
-import { type Student, type Batch, type AttendanceRecord } from "@/lib/supabase"
+import type { Student, Batch, AttendanceRecord } from "@/lib/supabase"
 
 export default function AttendancePage() {
   const [students, setStudents] = useState<Student[]>([])
@@ -38,15 +38,12 @@ export default function AttendancePage() {
   const loadData = async () => {
     try {
       setLoading(true)
-      const [studentsData, batchesData] = await Promise.all([
-        database.getStudents(),
-        database.getBatches()
-      ])
+      const [studentsData, batchesData] = await Promise.all([database.getStudents(), database.getBatches()])
       setStudents(studentsData)
       setBatches(batchesData)
     } catch (error) {
-      console.error('Error loading data:', error)
-      alert('Error loading data. Please refresh the page.')
+      console.error("Error loading data:", error)
+      alert("Error loading data. Please refresh the page.")
     } finally {
       setLoading(false)
     }
@@ -56,48 +53,48 @@ export default function AttendancePage() {
     try {
       const dateStr = format(selectedDate, "yyyy-MM-dd")
       const existingRecords = await database.getAttendanceByDateAndBatch(dateStr, selectedBatch)
-      
+
       const attendanceMap: { [key: string]: boolean } = {}
-      existingRecords.forEach(record => {
+      existingRecords.forEach((record) => {
         attendanceMap[record.student_id] = record.present
       })
       setAttendance(attendanceMap)
     } catch (error) {
-      console.error('Error loading existing attendance:', error)
+      console.error("Error loading existing attendance:", error)
     }
   }
 
-  const filteredStudents = students.filter(student => 
-    selectedBatch ? student.batch_id === selectedBatch : false
-  )
+  const filteredStudents = students.filter((student) => (selectedBatch ? student.batch_id === selectedBatch : false))
 
   const handleAttendanceChange = (studentId: string, present: boolean) => {
-    setAttendance(prev => ({
+    setAttendance((prev) => ({
       ...prev,
-      [studentId]: present
+      [studentId]: present,
     }))
   }
 
   const handleSaveAttendance = async () => {
     try {
       const dateStr = format(selectedDate, "yyyy-MM-dd")
-      const newRecords: Omit<AttendanceRecord, 'id' | 'created_at' | 'updated_at'>[] = filteredStudents.map(student => ({
-        student_id: student.id,
-        date: dateStr,
-        present: attendance[student.id] || false
-      }))
+      const newRecords: Omit<AttendanceRecord, "id" | "created_at" | "updated_at">[] = filteredStudents.map(
+        (student) => ({
+          student_id: student.id,
+          date: dateStr,
+          present: attendance[student.id] || false,
+        }),
+      )
 
       await database.saveAttendance(newRecords)
       alert("Attendance saved successfully!")
     } catch (error) {
-      console.error('Error saving attendance:', error)
-      alert('Error saving attendance. Please try again.')
+      console.error("Error saving attendance:", error)
+      alert("Error saving attendance. Please try again.")
     }
   }
 
   const markAllPresent = () => {
     const newAttendance: { [key: string]: boolean } = {}
-    filteredStudents.forEach(student => {
+    filteredStudents.forEach((student) => {
       newAttendance[student.id] = true
     })
     setAttendance(newAttendance)
@@ -105,14 +102,14 @@ export default function AttendancePage() {
 
   const markAllAbsent = () => {
     const newAttendance: { [key: string]: boolean } = {}
-    filteredStudents.forEach(student => {
+    filteredStudents.forEach((student) => {
       newAttendance[student.id] = false
     })
     setAttendance(newAttendance)
   }
 
   const getPresentCount = () => {
-    return Object.values(attendance).filter(present => present).length
+    return Object.values(attendance).filter((present) => present).length
   }
 
   const getAbsentCount = () => {
@@ -140,6 +137,13 @@ export default function AttendancePage() {
                 <Button variant="ghost" size="sm">
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back to Dashboard
+                </Button>
+              </Link>
+              {/* New button for QR Scan */}
+              <Link href="/attendance/scan">
+                <Button variant="outline" size="sm">
+                  <QrCode className="h-4 w-4 mr-2" />
+                  Scan QR for Attendance
                 </Button>
               </Link>
               <div>
@@ -181,7 +185,10 @@ export default function AttendancePage() {
                   <label className="text-sm font-medium">Select Date</label>
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" className="w-[200px] justify-start text-left font-normal">
+                      <Button
+                        variant="outline"
+                        className="w-[200px] justify-start text-left font-normal bg-transparent"
+                      >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {format(selectedDate, "PPP")}
                       </Button>
@@ -249,9 +256,7 @@ export default function AttendancePage() {
               <CardHeader>
                 <div className="flex justify-between items-center">
                   <div>
-                    <CardTitle>
-                      Attendance for {batches.find(b => b.id === selectedBatch)?.name}
-                    </CardTitle>
+                    <CardTitle>Attendance for {batches.find((b) => b.id === selectedBatch)?.name}</CardTitle>
                     <CardDescription>
                       Date: {format(selectedDate, "PPP")} | Students: {filteredStudents.length}
                     </CardDescription>
@@ -287,9 +292,7 @@ export default function AttendancePage() {
                         <TableCell>
                           <Checkbox
                             checked={attendance[student.id] || false}
-                            onCheckedChange={(checked) => 
-                              handleAttendanceChange(student.id, checked as boolean)
-                            }
+                            onCheckedChange={(checked) => handleAttendanceChange(student.id, checked as boolean)}
                           />
                         </TableCell>
                       </TableRow>
@@ -307,10 +310,9 @@ export default function AttendancePage() {
                     {selectedBatch ? "No students in this batch" : "Select a batch to mark attendance"}
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    {selectedBatch 
+                    {selectedBatch
                       ? "Add students to this batch from the Student Management page."
-                      : "Choose a batch from the dropdown above to view and mark student attendance."
-                    }
+                      : "Choose a batch from the dropdown above to view and mark student attendance."}
                   </p>
                 </div>
               </CardContent>
