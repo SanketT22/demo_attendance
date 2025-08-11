@@ -76,7 +76,8 @@ export default function Dashboard() {
         </div>
       </header>
       <main className="flex-1 max-w-7xl mx-auto w-full py-8 px-4 sm:px-6 lg:px-8">
-        <div className="bg-card/90 rounded-xl shadow-2xl border border-border/70 p-6 sm:p-8 relative overflow-hidden backdrop-blur-sm">
+        {/* Changed bg-card/90 to bg-card for full opacity and removed backdrop-blur-sm */}
+        <div className="bg-card rounded-xl shadow-2xl border border-border/70 p-6 sm:p-8 relative overflow-hidden">
           <div className="absolute inset-0 bg-grid-pattern z-0"></div>
           <div className="relative z-10 space-y-10">
             {/* Stats Section */}
@@ -85,7 +86,8 @@ export default function Dashboard() {
                 Overall Performance
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card/80">
+                {/* Changed bg-card/80 to bg-card for full opacity */}
+                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Total Students</CardTitle>
                     <Users className="h-5 w-5 text-primary" />
@@ -96,7 +98,8 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card/80">
+                {/* Changed bg-card/80 to bg-card for full opacity */}
+                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Total Batches</CardTitle>
                     <Calendar className="h-5 w-5 text-primary" />
@@ -107,7 +110,8 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card/80">
+                {/* Changed bg-card/80 to bg-card for full opacity */}
+                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Today's Attendance</CardTitle>
                     <UserCheck className="h-5 w-5 text-primary" />
@@ -118,7 +122,8 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card/80">
+                {/* Changed bg-card/80 to bg-card for full opacity */}
+                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Monthly Attendance Rate</CardTitle>
                     <FileSpreadsheet className="h-5 w-5 text-primary" />
@@ -137,7 +142,8 @@ export default function Dashboard() {
                 Financial Overview
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card/80">
+                {/* Changed bg-card/80 to bg-card for full opacity */}
+                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Total Fees Assigned</CardTitle>
                     <DollarSign className="h-5 w-5 text-primary" />
@@ -148,7 +154,8 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card/80">
+                {/* Changed bg-card/80 to bg-card for full opacity */}
+                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Fees Collected</CardTitle>
                     <Wallet className="h-5 w-5 text-green-600 dark:text-green-400" />
@@ -161,7 +168,8 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card/80">
+                {/* Changed bg-card/80 to bg-card for full opacity */}
+                <Card className="hover:shadow-lg transition-shadow duration-300 ease-in-out border border-border rounded-lg bg-card">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Fees Outstanding</CardTitle>
                     <ReceiptText className="h-5 w-5 text-red-600 dark:text-red-400" />
@@ -183,7 +191,8 @@ export default function Dashboard() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <Link href="/students" className="block">
-                  <Card className="h-full flex flex-col justify-between hover:shadow-lg hover:border-primary transition-all duration-300 ease-in-out cursor-pointer border-2 border-transparent hover:border-primary/50 rounded-lg bg-gradient-to-br from-card to-card/90">
+                  {/* Changed bg-gradient-to-br from-card to-card/90 to bg-card for full opacity */}
+                  <Card className="h-full flex flex-col justify-between hover:shadow-lg hover:border-primary transition-all duration-300 ease-in-out cursor-pointer border-2 border-transparent hover:border-primary/50 rounded-lg bg-card">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-3 text-lg text-foreground">
                         <Users className="h-7 w-7 text-primary" />
@@ -195,7 +204,8 @@ export default function Dashboard() {
                 </Link>
 
                 <Link href="/batches" className="block">
-                  <Card className="h-full flex flex-col justify-between hover:shadow-lg hover:border-primary transition-all duration-300 ease-in-out cursor-pointer border-2 border-transparent hover:border-primary/50 rounded-lg bg-gradient-to-br from-card to-card/90">
+                  {/* Changed bg-gradient-to-br from-card to-card/90 to bg-card for full opacity */}
+                  <Card className="h-full flex flex-col justify-between hover:shadow-lg hover:border-primary transition-all duration-300 ease-in-out cursor-pointer border-2 border-transparent hover:border-primary/50 rounded-lg bg-card">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-3 text-lg text-foreground">
                         <Calendar className="h-7 w-7 text-primary" />
@@ -207,7 +217,8 @@ export default function Dashboard() {
                 </Link>
 
                 <Link href="/attendance" className="block">
-                  <Card className="h-full flex flex-col justify-between hover:shadow-lg hover:border-primary transition-all duration-300 ease-in-out cursor-pointer border-2 border-transparent hover:border-primary/50 rounded-lg bg-gradient-to-br from-card to-card/90">
+                  {/* Changed bg-gradient-to-br from-card to-card/90 to bg-card for full opacity */}
+                  <Card className="h-full flex flex-col justify-between hover:shadow-lg hover:border-primary transition-all duration-300 ease-in-out cursor-pointer border-2 border-transparent hover:border-primary/50 rounded-lg bg-card">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-3 text-lg text-foreground">
                         <UserCheck className="h-7 w-7 text-primary" />
@@ -219,7 +230,8 @@ export default function Dashboard() {
                 </Link>
 
                 <Link href="/reports" className="block">
-                  <Card className="h-full flex flex-col justify-between hover:shadow-lg hover:border-primary transition-all duration-300 ease-in-out cursor-pointer border-2 border-transparent hover:border-primary/50 rounded-lg bg-gradient-to-br from-card to-card/90">
+                  {/* Changed bg-gradient-to-br from-card to-card/90 to bg-card for full opacity */}
+                  <Card className="h-full flex flex-col justify-between hover:shadow-lg hover:border-primary transition-all duration-300 ease-in-out cursor-pointer border-2 border-transparent hover:border-primary/50 rounded-lg bg-card">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-3 text-lg text-foreground">
                         <FileSpreadsheet className="h-7 w-7 text-primary" />

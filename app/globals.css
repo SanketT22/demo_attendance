@@ -55,8 +55,8 @@
   }
   body {
     @apply bg-background text-foreground;
-    /* Main background image */
-    background-image: url("/placeholder.svg?height=1080&width=1920");
+    /* Main background image - changed to a more distinct, vibrant pattern */
+    background-image: url("./logo.png");
     background-size: cover;
     background-attachment: fixed;
     background-position: center center;
@@ -64,17 +64,17 @@
   }
 }
 
-/* Subtle grid pattern for inner content areas */
+/* Subtle grid pattern for inner content areas - opacity increased significantly */
 .bg-grid-pattern {
   background-image: linear-gradient(to right, var(--border) 1px, transparent 1px),
     linear-gradient(to bottom, var(--border) 1px, transparent 1px);
   background-size: 20px 20px;
   background-position: -1px -1px; /* Adjust to align grid lines */
-  opacity: 0.5; /* Make it more subtle */
+  opacity: 0.9; /* Made very visible */
 }
 
 .dark .bg-grid-pattern {
   background-image: linear-gradient(to right, var(--border) 1px, transparent 1px),
     linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-  opacity: 0.3; /* Even more subtle in dark mode */
+  opacity: 0.7; /* More visible in dark mode too */
 }

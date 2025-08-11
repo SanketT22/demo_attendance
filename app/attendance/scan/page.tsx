@@ -1,11 +1,11 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ArrowLeft, Scan, CheckCircle, XCircle, Camera, Keyboard, Loader2 } from "lucide-react" // Added Loader2 for spinner
+import { ArrowLeft, Scan, CheckCircle, XCircle, Camera, Keyboard, Loader2, AlertTriangle } from "lucide-react"
 import Link from "next/link"
 import { database } from "@/lib/database"
 import { format } from "date-fns"
@@ -17,7 +17,44 @@ export default function ScanAttendancePage() {
     null,
   )
   const [isProcessing, setIsProcessing] = useState(false)
-  const [isCameraActive, setIsCameraActive] = useState(true) // Default to camera active for a modern feel
+  const [isCameraActive, setIsCameraActive] = useState(true)
+  const [cameraPermissionStatus, setCameraPermissionStatus] = useState<"prompt" | "granted" | "denied" | "unavailable">(
+    "prompt",
+  )
+
+  // Check camera permissions on component mount
+  useEffect(() => {
+    const checkCameraPermission = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setCameraPermissionStatus("unavailable")
+        setStatusMessage({ type: "error", message: "Camera API not supported by your browser." })
+        return
+      }
+
+      try {
+        // Attempt to get media stream to check permission status
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+        stream.getTracks().forEach((track) => track.stop()) // Stop the stream immediately
+        setCameraPermissionStatus("granted")
+      } catch (err: any) {
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+          setCameraPermissionStatus("denied")
+          setStatusMessage({
+            type: "error",
+            message: "Camera access denied. Please grant permission in your browser settings.",
+          })
+        } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+          setCameraPermissionStatus("unavailable")
+          setStatusMessage({ type: "error", message: "No camera found on this device." })
+        } else {
+          setCameraPermissionStatus("unavailable")
+          setStatusMessage({ type: "error", message: `Camera error: ${err.message || "Unknown error"}` })
+        }
+      }
+    }
+
+    checkCameraPermission()
+  }, [])
 
   const markAttendance = useCallback(
     async (scannedData: string) => {
@@ -98,7 +135,10 @@ export default function ScanAttendancePage() {
 
   const handleQrError = useCallback((error: any) => {
     console.error("QR Reader Error:", error)
-    setStatusMessage({ type: "error", message: "Camera error or permission denied. Please check camera access." })
+    // Only update status message if it's a new, significant error
+    if (error.name !== "NotAllowedError" && error.name !== "PermissionDeniedError" && error.name !== "NotFoundError") {
+      setStatusMessage({ type: "error", message: "Camera error or permission denied. Please check camera access." })
+    }
   }, [])
 
   return (
@@ -141,7 +181,7 @@ export default function ScanAttendancePage() {
                   setIsCameraActive(true)
                   setStatusMessage(null)
                 }}
-                disabled={isProcessing}
+                disabled={isProcessing || cameraPermissionStatus === "unavailable"}
                 className="flex-1"
               >
                 <Camera className="h-4 w-4 mr-2" />
@@ -163,18 +203,42 @@ export default function ScanAttendancePage() {
 
             {isCameraActive ? (
               <div className="relative w-full aspect-video bg-gray-200 dark:bg-gray-700 flex items-center justify-center rounded-lg overflow-hidden border border-gray-300 dark:border-gray-600">
-                <QrReader
-                  onResult={handleQrResult}
-                  onError={handleQrError}
-                  constraints={{ facingMode: "environment" }} // Use back camera on mobile
-                  scanDelay={500} // Delay between scans to prevent multiple detections
-                  videoContainerStyle={{ width: "100%", height: "100%", padding: "0" }}
-                  videoStyle={{ objectFit: "cover" }}
-                />
-                {isProcessing && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 text-white text-lg animate-pulse">
-                    <Loader2 className="h-8 w-8 animate-spin mb-2" />
-                    Scanning...
+                {cameraPermissionStatus === "granted" ? (
+                  <>
+                    <QrReader
+                      onResult={handleQrResult}
+                      onError={handleQrError}
+                      constraints={{ facingMode: "environment" }} // Use back camera on mobile
+                      scanDelay={500} // Delay between scans to prevent multiple detections
+                      videoContainerStyle={{ width: "100%", height: "100%", padding: "0" }}
+                      videoStyle={{ objectFit: "cover" }}
+                    />
+                    {isProcessing && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 text-white text-lg animate-pulse">
+                        <Loader2 className="h-8 w-8 animate-spin mb-2" />
+                        Scanning...
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-center p-4 text-muted-foreground">
+                    <AlertTriangle className="h-12 w-12 mx-auto mb-4 text-yellow-500" />
+                    <p className="font-semibold text-lg mb-2">Camera Access Required</p>
+                    {cameraPermissionStatus === "denied" && (
+                      <p className="text-sm">
+                        Please enable camera permissions for this site in your browser settings.
+                        <br />
+                        (e.g., Chrome: Settings &gt; Site Settings &gt; Camera)
+                      </p>
+                    )}
+                    {cameraPermissionStatus === "unavailable" && (
+                      <p className="text-sm">No camera found or camera API not supported. Try manual input.</p>
+                    )}
+                    {cameraPermissionStatus === "prompt" && (
+                      <p className="text-sm">
+                        Waiting for camera permission. Please allow camera access when prompted.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -232,8 +296,12 @@ export default function ScanAttendancePage() {
 
             <div className="text-xs text-muted-foreground mt-4 p-2 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
               <p className="mb-1">
-                **Tip:** For camera scanning, ensure your browser has permission to access the camera. On mobile, it
-                will attempt to use the rear camera for convenience.
+                **Important:** For camera scanning to work on mobile, your site **must be served over HTTPS**. This
+                usually means deploying it to a platform like Vercel.
+              </p>
+              <p className="mb-1">
+                **Tip:** Ensure your browser has permission to access the camera. On mobile, it will attempt to use the
+                rear camera for convenience.
               </p>
               <p>
                 **Hardware Scanners:** Most hardware QR scanners act like a keyboard. Simply scan the QR code while the
