@@ -208,7 +208,7 @@ export default function StudentsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
           <p className="text-gray-600">Loading students...</p>
@@ -218,25 +218,30 @@ export default function StudentsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm border-b">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+      <header className="bg-white/80 backdrop-blur-md shadow-lg border-b border-white/20 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-6">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-6">
               <Link href="/">
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" className="hover:bg-blue-100/50">
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back to Dashboard
                 </Button>
               </Link>
               <div>
-                <h1 className="text-3xl font-bold text-gray-900">Student Management</h1>
-                <p className="text-gray-600">LINKCODE - Add and manage student information</p>
+                <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                  Student Management
+                </h1>
+                <p className="text-gray-600 font-medium">LINKCODE - Add and manage student information</p>
               </div>
             </div>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button onClick={() => setEditingStudent(null)}>
+                <Button
+                  onClick={() => setEditingStudent(null)}
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
+                >
                   <Plus className="h-4 w-4 mr-2" />
                   Add Student
                 </Button>
@@ -371,70 +376,128 @@ export default function StudentsPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      <main className="max-w-7xl mx-auto py-8 sm:px-6 lg:px-8">
         <div className="px-4 py-6 sm:px-0">
-          <Card>
-            <CardHeader>
-              <CardTitle>Students List</CardTitle>
-              <CardDescription>Total Students: {students.length}</CardDescription>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <Card className="bg-white/70 backdrop-blur-sm border-white/20 shadow-xl">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium text-gray-600">Total Students</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-blue-600">{students.length}</div>
+              </CardContent>
+            </Card>
+            <Card className="bg-white/70 backdrop-blur-sm border-white/20 shadow-xl">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium text-gray-600">Fees Paid</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-green-600">
+                  {students.filter((s) => s.fees_due <= 0).length}
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-white/70 backdrop-blur-sm border-white/20 shadow-xl">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium text-gray-600">Fees Pending</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-orange-600">
+                  {students.filter((s) => s.fees_due > 0).length}
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-white/70 backdrop-blur-sm border-white/20 shadow-xl">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium text-gray-600">Total Revenue</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-purple-600">
+                  ₹{students.reduce((sum, s) => sum + s.fees_paid, 0).toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="bg-white/70 backdrop-blur-sm border-white/20 shadow-xl">
+            <CardHeader className="bg-gradient-to-r from-blue-500/10 to-indigo-500/10 rounded-t-lg">
+              <CardTitle className="text-xl font-bold text-gray-800">Students Directory</CardTitle>
+              <CardDescription className="text-gray-600">
+                Manage all student information, fees, and QR codes • Total: {students.length} students
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Mobile</TableHead>
-                    <TableHead>Batch</TableHead>
-                    <TableHead>Enrollment Date</TableHead>
-                    <TableHead>Fees Due</TableHead>
-                    <TableHead>Fee Status</TableHead>
-                    <TableHead>QR Code</TableHead> {/* New column */}
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {students.map((student) => (
-                    <TableRow key={student.id}>
-                      <TableCell className="font-medium">{student.name}</TableCell>
-                      <TableCell>{student.email}</TableCell>
-                      <TableCell>{student.mobile}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{getBatchName(student.batch_id)}</Badge>
-                      </TableCell>
-                      <TableCell>{student.enrollment_date}</TableCell>
-                      <TableCell>₹{student.fees_due.toFixed(2)}</TableCell>
-                      <TableCell>{getFeeStatusBadge(student.fees_due)}</TableCell>
-                      <TableCell>
-                        {student.qr_code_data ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={async () => {
-                              const qrDataUrl = await generateQrCode(student.qr_code_data!)
-                              if (qrDataUrl) handleDownloadQrCode(qrDataUrl, student.name)
-                            }}
-                          >
-                            <QrCode className="h-4 w-4" />
-                          </Button>
-                        ) : (
-                          <Badge variant="secondary">N/A</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button variant="outline" size="sm" onClick={() => handleEdit(student)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button variant="outline" size="sm" onClick={() => handleDelete(student.id)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
+            <CardContent className="p-6">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-gray-200">
+                      <TableHead className="font-semibold text-gray-700">Name</TableHead>
+                      <TableHead className="font-semibold text-gray-700">Email</TableHead>
+                      <TableHead className="font-semibold text-gray-700">Mobile</TableHead>
+                      <TableHead className="font-semibold text-gray-700">Batch</TableHead>
+                      <TableHead className="font-semibold text-gray-700">Enrollment Date</TableHead>
+                      <TableHead className="font-semibold text-gray-700">Fees Due</TableHead>
+                      <TableHead className="font-semibold text-gray-700">Fee Status</TableHead>
+                      <TableHead className="font-semibold text-gray-700">QR Code</TableHead>
+                      <TableHead className="font-semibold text-gray-700">Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {students.map((student) => (
+                      <TableRow key={student.id} className="hover:bg-blue-50/50 transition-colors">
+                        <TableCell className="font-medium text-gray-900">{student.name}</TableCell>
+                        <TableCell className="text-gray-600">{student.email}</TableCell>
+                        <TableCell className="text-gray-600">{student.mobile}</TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                            {getBatchName(student.batch_id)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-gray-600">{student.enrollment_date}</TableCell>
+                        <TableCell className="font-medium">₹{student.fees_due.toFixed(2)}</TableCell>
+                        <TableCell>{getFeeStatusBadge(student.fees_due)}</TableCell>
+                        <TableCell>
+                          {student.qr_code_data ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="hover:bg-blue-50 bg-transparent"
+                              onClick={async () => {
+                                const qrDataUrl = await generateQrCode(student.qr_code_data!)
+                                if (qrDataUrl) handleDownloadQrCode(qrDataUrl, student.name)
+                              }}
+                            >
+                              <QrCode className="h-4 w-4" />
+                            </Button>
+                          ) : (
+                            <Badge variant="secondary">N/A</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEdit(student)}
+                              className="hover:bg-blue-50"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDelete(student.id)}
+                              className="hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </div>
